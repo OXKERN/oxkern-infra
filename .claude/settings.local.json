@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(netstat *)",
+      "PowerShell(Get-Process *)",
+      "PowerShell($env:ASSET_REGISTRY_HTTP_ADDR = \":9090\"; .\\\\bin\\\\asset-registry.exe)"
+    ]
+  }
+}

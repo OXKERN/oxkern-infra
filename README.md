@@ -168,7 +168,7 @@ oxkern-infra/
 ├── docs/
 │   └── adr/       Architecture Decision Records
 ├── Dockerfile
-├── Makefile
+├── Taskfile.yml
 ├── docker-compose.yml
 └── go.mod
 ```
@@ -181,6 +181,11 @@ oxkern-infra/
 
 - Go 1.23+
 - Docker + Compose (for Redis and local services)
+- [Task](https://taskfile.dev) — cross-platform build runner
+
+```bash
+go install github.com/go-task/task/v3/cmd/task@latest
+```
 
 ### Run locally
 
@@ -192,7 +197,7 @@ cd oxkern-infra
 docker compose up redis -d
 
 # run asset-registry (no Redis dependency in stub mode)
-make run-asset-registry
+task run -- asset-registry
 
 # verify
 curl localhost:8080/healthz
@@ -212,7 +217,7 @@ docker compose up --build -d
 ### Build all binaries
 
 ```bash
-make build
+task build
 # outputs to ./bin/
 ```
 
@@ -285,15 +290,15 @@ MTConnect) are especially valued.
 
 ```bash
 # run tests
-make test
+task test
 
 # lint (requires golangci-lint)
-make lint
+task lint
 
 # add a new service
 cp -r cmd/asset-registry cmd/my-service
 # update cmd/my-service/main.go → change prefix and port
-# add to SERVICES list in Makefile
+# add to SERVICES list in Taskfile.yml
 ```
 
 ### Architecture Decision Records

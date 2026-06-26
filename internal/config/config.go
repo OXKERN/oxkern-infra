@@ -10,14 +10,16 @@ import (
 type Base struct {
 	HTTPAddr        string
 	RedisAddr       string
+	DatabaseDSN     string
 	ShutdownTimeout time.Duration
 }
 
 // Load reads env vars using prefix, e.g. "ASSET_REGISTRY" → ASSET_REGISTRY_HTTP_ADDR.
 func Load(prefix string) Base {
 	return Base{
-		HTTPAddr:        Env(prefix+"_HTTP_ADDR", ":8080"),
+		HTTPAddr:        Env(prefix+"_HTTP_ADDR", ":9191"),
 		RedisAddr:       Env("REDIS_ADDR", "localhost:6379"),
+		DatabaseDSN:     Env(prefix+"_DATABASE_DSN", "postgres://oxkern:oxkern@localhost:5432/asset_registry?sslmode=disable"),
 		ShutdownTimeout: 5 * time.Second,
 	}
 }

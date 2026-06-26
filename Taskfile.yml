@@ -1,0 +1,42 @@
+version: '3'
+
+vars:
+  BIN: bin
+  # Add a service here only after its cmd/<service>/ directory is created.
+  SERVICES:
+    - asset-registry
+
+tasks:
+  build:
+    desc: Build all service binaries into ./bin
+    cmds:
+      - for: { var: SERVICES }
+        cmd: go build -o {{.BIN}}/{{.ITEM}}{{exeExt}} ./cmd/{{.ITEM}}
+
+  run:
+    desc: Run a single service  (task run -- <service>, default asset-registry)
+    vars:
+      SVC: '{{.CLI_ARGS | default "asset-registry"}}'
+    cmds:
+      - go run ./cmd/{{.SVC}}
+
+  test:
+    desc: Run all tests
+    cmds:
+      - go test ./...
+
+  tidy:
+    desc: Tidy go.mod and go.sum
+    cmds:
+      - go mod tidy
+
+  lint:
+    desc: Run golangci-lint
+    cmds:
+      - golangci-lint run ./...
+
+  clean:
+    desc: Remove the bin/ directory
+    cmds:
+      - for: { var: SERVICES }
+        cmd: rm -f {{.BIN}}/{{.ITEM}}{{exeExt}}

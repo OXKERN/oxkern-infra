@@ -2,9 +2,9 @@
 // implementation for local development without Redis.
 //
 // To use Redis Streams:
-//   1. go get github.com/redis/go-redis/v9
-//   2. implement Bus in redis.go (see guide)
-//   3. swap NewStub for NewRedis in main.go
+//  1. go get github.com/redis/go-redis/v9
+//  2. implement Bus in redis.go (see guide)
+//  3. swap NewStub for NewRedis in main.go
 package bus
 
 import (

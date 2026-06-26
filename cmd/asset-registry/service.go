@@ -2,7 +2,11 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"database/sql"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"time"
@@ -14,14 +18,16 @@ import (
 // Service wires together the HTTP server, bus, and domain logic.
 type Service struct {
 	cfg Config
+	db  *sql.DB
 	bus bus.Bus
 	log *slog.Logger
 	mux *http.ServeMux
 }
 
-func newService(cfg Config, b bus.Bus, log *slog.Logger) *Service {
+func newService(cfg Config, db *sql.DB, b bus.Bus, log *slog.Logger) *Service {
 	s := &Service{
 		cfg: cfg,
+		db:  db,
 		bus: b,
 		log: log,
 		mux: http.NewServeMux(),
@@ -69,21 +75,45 @@ func (s *Service) logged(next http.Handler) http.Handler {
 }
 
 // ----------------------------------------------------------------
-// Handlers — stubs. Replace with real DB logic when you wire SQLite.
+// Domain type
 // ----------------------------------------------------------------
 
-// Asset is the domain type. Expand fields as needed.
+// Asset is the domain type.
 type Asset struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
 	Type string `json:"type"` // "machine" | "sensor" | "line"
 }
 
+// ----------------------------------------------------------------
+// Handlers
+// ----------------------------------------------------------------
+
 // listAssets GET /api/v1/assets
 func (s *Service) listAssets(w http.ResponseWriter, r *http.Request) {
+	rows, err := s.db.QueryContext(r.Context(), `SELECT id, name, type FROM assets ORDER BY created_at`)
+	if err != nil {
+		s.internalError(w, err)
+		return
+	}
+	defer rows.Close()
+
+	assets := []Asset{}
+	for rows.Next() {
+		var a Asset
+		if err := rows.Scan(&a.ID, &a.Name, &a.Type); err != nil {
+			s.internalError(w, err)
+			return
+		}
+		assets = append(assets, a)
+	}
+	if err := rows.Err(); err != nil {
+		s.internalError(w, err)
+		return
+	}
+
 	w.Header().Set("Content-Type", "application/json")
-	// TODO: query DB
-	json.NewEncoder(w).Encode([]Asset{})
+	json.NewEncoder(w).Encode(assets)
 }
 
 // createAsset POST /api/v1/assets
@@ -93,9 +123,18 @@ func (s *Service) createAsset(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"bad request"}`, http.StatusBadRequest)
 		return
 	}
-	s.log.Info("create asset", "name", a.Name, "type", a.Type)
-	// TODO: insert into DB
-	// TODO: publish event to bus
+	a.ID = newID()
+
+	_, err := s.db.ExecContext(r.Context(),
+		`INSERT INTO assets (id, name, type) VALUES ($1, $2, $3)`,
+		a.ID, a.Name, a.Type,
+	)
+	if err != nil {
+		s.internalError(w, err)
+		return
+	}
+
+	s.log.Info("asset created", "id", a.ID, "name", a.Name, "type", a.Type)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(a)
@@ -103,8 +142,36 @@ func (s *Service) createAsset(w http.ResponseWriter, r *http.Request) {
 
 // getAsset GET /api/v1/assets/{id}
 func (s *Service) getAsset(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id") // Go 1.22+
-	s.log.Info("get asset", "id", id)
-	// TODO: query DB by id
-	http.Error(w, `{"error":"not found"}`, http.StatusNotFound)
+	id := r.PathValue("id")
+	var a Asset
+	err := s.db.QueryRowContext(r.Context(),
+		`SELECT id, name, type FROM assets WHERE id = $1`, id,
+	).Scan(&a.ID, &a.Name, &a.Type)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		http.Error(w, `{"error":"not found"}`, http.StatusNotFound)
+		return
+	}
+	if err != nil {
+		s.internalError(w, err)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(a)
+}
+
+// ----------------------------------------------------------------
+// Helpers
+// ----------------------------------------------------------------
+
+func (s *Service) internalError(w http.ResponseWriter, err error) {
+	s.log.Error("internal error", "err", err)
+	http.Error(w, `{"error":"internal server error"}`, http.StatusInternalServerError)
+}
+
+func newID() string {
+	b := make([]byte, 8)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
 }
