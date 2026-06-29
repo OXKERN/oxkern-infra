@@ -66,6 +66,11 @@ func (r *Redis) Subscribe(ctx context.Context, stream, group, consumer string, h
 			if !errors.Is(err, goredis.Nil) {
 				r.log.Error("xreadgroup", "stream", stream, "err", err)
 			}
+			select {
+			case <-time.After(time.Second):
+			case <-ctx.Done():
+				return ctx.Err()
+			}
 			continue
 		}
 

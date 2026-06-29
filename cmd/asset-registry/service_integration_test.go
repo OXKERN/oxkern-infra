@@ -39,7 +39,9 @@ func TestService_HTTPRoundtrip(t *testing.T) {
 		t.Fatalf("POST status: got %d, want 201", resp.StatusCode)
 	}
 	var created Asset
-	json.NewDecoder(resp.Body).Decode(&created)
+	if err := json.NewDecoder(resp.Body).Decode(&created); err != nil {
+		t.Fatalf("decode POST response: %v", err)
+	}
 
 	// GET — fetch by ID
 	resp2, err := ts.Client().Get(ts.URL + "/api/v1/assets/" + created.ID)
@@ -51,7 +53,9 @@ func TestService_HTTPRoundtrip(t *testing.T) {
 		t.Fatalf("GET status: got %d, want 200", resp2.StatusCode)
 	}
 	var fetched Asset
-	json.NewDecoder(resp2.Body).Decode(&fetched)
+	if err := json.NewDecoder(resp2.Body).Decode(&fetched); err != nil {
+		t.Fatalf("decode GET response: %v", err)
+	}
 	if fetched.ID != created.ID {
 		t.Errorf("ID mismatch: got %q, want %q", fetched.ID, created.ID)
 	}
@@ -66,7 +70,9 @@ func TestService_HTTPRoundtrip(t *testing.T) {
 		t.Fatalf("LIST status: got %d, want 200", resp3.StatusCode)
 	}
 	var assets []Asset
-	json.NewDecoder(resp3.Body).Decode(&assets)
+	if err := json.NewDecoder(resp3.Body).Decode(&assets); err != nil {
+		t.Fatalf("decode LIST response: %v", err)
+	}
 	if len(assets) != 1 {
 		t.Fatalf("got %d assets in list, want 1", len(assets))
 	}
