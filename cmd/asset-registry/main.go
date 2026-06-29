@@ -8,9 +8,9 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/yourname/oxkern-infra/internal/bus"
-	"github.com/yourname/oxkern-infra/internal/config"
-	"github.com/yourname/oxkern-infra/internal/db"
+	"github.com/OXKERN/oxkern-infra/internal/bus"
+	"github.com/OXKERN/oxkern-infra/internal/config"
+	"github.com/OXKERN/oxkern-infra/internal/db"
 )
 
 //go:embed schema.sql

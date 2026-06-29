@@ -25,6 +25,7 @@ go.work.sum
 .vscode/
 *.swp
 *.swo
+.claude/
 
 # OS
 .DS_Store
@@ -37,3 +38,6 @@ docker-compose.override.yml
 *.db
 *.db-shm
 *.db-wal
+
+.claude/
+.superpowers/

@@ -5,6 +5,7 @@ vars:
   # Add a service here only after its cmd/<service>/ directory is created.
   SERVICES:
     - asset-registry
+    - telemetry-ingestor
 
 tasks:
   build:

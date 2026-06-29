@@ -3,7 +3,7 @@
 > Open-source back-end platform for industrial and engineering configuration management.
 > Built in Go. Designed for CAM, CAE, CNC, and manufacturing floor workflows.
 
-[![Go](https://img.shields.io/badge/Go-1.23-00ADD8?logo=go)](https://go.dev)
+[![Go](https://img.shields.io/badge/Go-1.25-00ADD8?logo=go)](https://go.dev)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Status](https://img.shields.io/badge/status-early_development-orange)]()
 
@@ -23,6 +23,7 @@ a parameter update to 30 machines and know which ones applied it.
 a proper foundation for configuration lifecycle management:
 
 - **Store and version** cutting programs, toolpaths, material profiles, and machine parameters
+- **Ingest telemetry** from Modbus TCP devices and publish it to a canonical event bus
 - **Distribute** configuration to edge devices and controllers with hot-reload
 - **Observe** machines via a canonical telemetry bus and expose metrics to Grafana
 - **Alert** operators when anomalies or threshold breaches are detected
@@ -87,19 +88,19 @@ It is the configuration backbone that lives behind your engineering tools.
 
 ## Services
 
-| Service | Port | Description |
-|---|---|---|
-| `asset-registry` | 8080 | REST CRUD for machines, sensors, and production lines |
-| `timeseries-gateway` | 8081 | Auth + rate-limiting reverse proxy in front of InfluxDB / VictoriaMetrics |
-| `telemetry-ingestor` | 8082 | Modbus / RS-485 poller → normalizes and publishes to Redis Streams |
-| `config-store` | 8083 | Versioned machine parameters and cutting profiles with SSE hot-reload |
-| `alert-dispatcher` | 8084 | Consumes anomaly events, fans out to webhook / Slack / email |
-| `health-aggregator` | 8085 | Plant-wide health score aggregation, live dashboard via SSE |
-| `maintenance-scheduler` | 8086 | RUL-driven work order scheduling with finite state machine |
-| `audit-log` | 8087 | Append-only structured log of all production events and config changes |
-| `metrics-exporter` | 9090 | Prometheus-compatible exporter for industrial metrics |
+| Service | Port | Status | Description |
+|---|---|---|---|
+| `asset-registry` | 8080 | **done** | REST CRUD for machines, sensors, and production lines |
+| `telemetry-ingestor` | 8082 | **done** | Modbus TCP poller → normalizes and publishes to Redis Streams |
+| `timeseries-gateway` | 8081 | planned | Auth + rate-limiting reverse proxy in front of InfluxDB / VictoriaMetrics |
+| `config-store` | 8083 | planned | Versioned machine parameters and cutting profiles with SSE hot-reload |
+| `alert-dispatcher` | 8084 | planned | Consumes anomaly events, fans out to webhook / Slack / email |
+| `health-aggregator` | 8085 | planned | Plant-wide health score aggregation, live dashboard via SSE |
+| `maintenance-scheduler` | 8086 | planned | RUL-driven work order scheduling with finite state machine |
+| `audit-log` | 8087 | planned | Append-only structured log of all production events and config changes |
+| `metrics-exporter` | 9090 | planned | Prometheus-compatible exporter for industrial metrics |
 
-Every service exposes `GET /healthz`.
+Every service exposes `GET /healthz → {"status":"ok","time":"..."}`.
 
 ---
 
@@ -126,16 +127,79 @@ Each event follows a shared envelope:
 }
 ```
 
+The `Bus` interface (`internal/bus`) abstracts over the transport. A `Stub` implementation
+is available for local development without Redis; the `Redis` implementation uses
+`XADD` (publish) and `XREADGROUP` with consumer groups (subscribe).
+
+---
+
+## telemetry-ingestor — device configuration
+
+Devices and registers are described in `devices.json`, mounted at runtime:
+
+```json
+{
+  "devices": [
+    {
+      "id": "plasma-01",
+      "host": "192.168.1.10",
+      "port": 502,
+      "slave_id": 1,
+      "poll_interval": "1s",
+      "registers": [
+        { "address": 100, "type": "holding", "data_type": "float32", "name": "arc_voltage",    "unit": "V"   },
+        { "address": 102, "type": "holding", "data_type": "uint16",  "name": "plasma_current", "unit": "A",  "scale": 0.1 },
+        { "address": 200, "type": "input",   "data_type": "int16",   "name": "coolant_temp",   "unit": "°C", "scale": 0.1 }
+      ]
+    }
+  ]
+}
+```
+
+| Field | Description |
+|---|---|
+| `id` | Arbitrary string; should match an asset ID in `asset-registry` |
+| `host` / `port` | Modbus TCP endpoint (default port 502) |
+| `slave_id` | Modbus unit ID (1–247) |
+| `poll_interval` | Go duration string, per-device (`"500ms"`, `"1s"`, `"5s"`) |
+| `registers[].type` | `"holding"` or `"input"` |
+| `registers[].data_type` | `"uint16"` (default), `"int16"`, `"uint32"`, `"int32"`, `"float32"` |
+| `registers[].scale` | Multiplier applied after type conversion (default `1.0`) |
+
+`uint32`, `int32`, and `float32` span 2 consecutive Modbus registers (big-endian word order).
+Each device runs its own goroutine — a slow or offline device does not block others.
+
+The event published to `oxkern:telemetry` per poll cycle:
+
+```json
+{
+  "id": "a3f1c9d2e4b60018",
+  "source": "telemetry-ingestor",
+  "type": "telemetry.reading",
+  "ts": "2025-04-10T14:32:00Z",
+  "payload": {
+    "device_id": "plasma-01",
+    "readings": [
+      { "name": "arc_voltage",    "value": 142.5, "unit": "V"  },
+      { "name": "plasma_current", "value": 38.2,  "unit": "A"  },
+      { "name": "coolant_temp",   "value": 21.0,  "unit": "°C" }
+    ]
+  }
+}
+```
+
 ---
 
 ## Tech stack
 
 | Layer | Choice | Rationale |
 |---|---|---|
-| Language | Go 1.23 | Single binary, excellent concurrency, strong stdlib |
+| Language | Go 1.25 | Single binary, excellent concurrency, strong stdlib |
 | Message bus | Redis Streams | Durable pub/sub, consumer groups, simple ops |
+| Bus client | `go-redis/v9` | De facto standard Redis client for Go |
+| Modbus | `goburrow/modbus` | Modbus TCP client — no stdlib alternative |
 | Telemetry store | InfluxDB / VictoriaMetrics | Time-series, Grafana native |
-| Local state | SQLite (`database/sql`) | Zero-ops, good enough for single-node services |
+| Relational state | PostgreSQL (`pgx/v5`) | Asset registry persistence |
 | Observability | Prometheus + Grafana | Standard for self-hosted infra |
 | HTTP | `net/http` stdlib | No framework — Go 1.22 method+path routing is enough |
 | Logging | `log/slog` | Structured, zero deps, JSON in production |
@@ -151,23 +215,20 @@ No ORM. No framework. External dependencies are introduced only when the stdlib 
 ```
 oxkern-infra/
 ├── cmd/
-│   ├── asset-registry/           main.go  service.go
-│   ├── telemetry-ingestor/       main.go  service.go  poller.go
-│   ├── alert-dispatcher/         main.go  service.go  fanout.go
-│   ├── health-aggregator/        main.go  service.go  sse.go
-│   ├── maintenance-scheduler/    main.go  service.go  fsm.go
-│   ├── timeseries-gateway/       main.go  service.go  proxy.go
-│   ├── metrics-exporter/         main.go  service.go  collector.go
-│   ├── audit-log/                main.go  service.go  wal.go
-│   └── config-store/             main.go  service.go  watcher.go
+│   ├── asset-registry/        main.go  service.go  schema.sql
+│   └── telemetry-ingestor/    main.go  service.go  poller.go
 ├── internal/
-│   ├── bus/       Bus interface + Redis Streams implementation + Stub
-│   ├── config/    Env-based loader, shared Base struct
-│   ├── event/     Canonical Event envelope
-│   └── health/    /healthz HTTP handler
+│   ├── bus/      Bus interface · Stub (dev) · Redis (production)
+│   ├── config/   Env-based loader, shared Base struct
+│   ├── db/       PostgreSQL connection (pgx)
+│   ├── event/    Canonical Event envelope
+│   └── health/   /healthz HTTP handler
 ├── docs/
-│   └── adr/       Architecture Decision Records
-├── Dockerfile
+│   ├── adr/              Architecture Decision Records
+│   └── superpowers/
+│       └── specs/        Design specs for each feature
+├── devices.json          Example Modbus device/register config
+├── Dockerfile            Multi-stage: golang:1.25-alpine → distroless/static
 ├── Taskfile.yml
 ├── docker-compose.yml
 └── go.mod
@@ -179,34 +240,42 @@ oxkern-infra/
 
 ### Prerequisites
 
-- Go 1.23+
-- Docker + Compose (for Redis and local services)
-- [Task](https://taskfile.dev) — cross-platform build runner
+- Go 1.25+
+- Docker + Compose
+- [Task](https://taskfile.dev)
 
 ```bash
 go install github.com/go-task/task/v3/cmd/task@latest
 ```
 
-### Run locally
+### Run asset-registry locally (no Redis required)
 
 ```bash
-git clone https://github.com/yourname/oxkern-infra
-cd oxkern-infra
+docker compose up postgres -d
 
-# start Redis
-docker compose up redis -d
-
-# run asset-registry (no Redis dependency in stub mode)
 task run -- asset-registry
 
-# verify
-curl localhost:8080/healthz
+curl localhost:9191/healthz
 # {"status":"ok","time":"..."}
 
-curl -X POST localhost:8080/api/v1/assets \
+curl -X POST localhost:9191/api/v1/assets \
   -H "Content-Type: application/json" \
   -d '{"name":"plasma-01","type":"machine"}'
 ```
+
+### Run telemetry-ingestor locally
+
+Edit `devices.json` with your Modbus device addresses, then:
+
+```bash
+docker compose up redis -d
+
+task run -- telemetry-ingestor
+
+curl localhost:9191/healthz
+```
+
+The ingestor will attempt to connect to each device on startup and log a warning per poll cycle for unreachable devices. It will not crash — it retries on the next tick.
 
 ### Run all services
 
@@ -225,15 +294,24 @@ task build
 
 ## Configuration
 
-All services are configured via environment variables. No config files.
+All services are configured via environment variables. No config files, except `devices.json`
+for `telemetry-ingestor`.
+
+### Shared variables
 
 | Variable | Default | Description |
 |---|---|---|
-| `<SERVICE>_HTTP_ADDR` | `:8080` | HTTP listen address |
 | `REDIS_ADDR` | `localhost:6379` | Redis Streams broker |
 | `LOG_LEVEL` | `info` | `debug` / `info` / `warn` / `error` |
 
-Service-specific variables are documented in each `cmd/<service>/README.md`.
+### Per-service variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `ASSET_REGISTRY_HTTP_ADDR` | `:9191` | asset-registry listen address |
+| `ASSET_REGISTRY_DATABASE_DSN` | `postgres://oxkern:oxkern@localhost:5433/asset_registry?sslmode=disable` | PostgreSQL DSN |
+| `TELEMETRY_INGESTOR_HTTP_ADDR` | `:9191` | telemetry-ingestor listen address |
+| `TELEMETRY_INGESTOR_DEVICES_FILE` | `./devices.json` | Path to device config |
 
 ---
 
@@ -241,8 +319,8 @@ Service-specific variables are documented in each `cmd/<service>/README.md`.
 
 ### Phase 1 — Foundation *(current)*
 - [x] Monorepo skeleton, shared `internal/` packages
-- [x] `asset-registry` — REST CRUD, `net/http` + SQLite
-- [ ] `telemetry-ingestor` — Modbus TCP polling, Redis Streams publish
+- [x] `asset-registry` — REST CRUD, `net/http` + PostgreSQL
+- [x] `telemetry-ingestor` — Modbus TCP polling, Redis Streams publish
 - [ ] `config-store` — versioned parameter storage, SSE watch endpoint
 - [ ] `health-aggregator` — per-machine scores, plant-wide SSE
 

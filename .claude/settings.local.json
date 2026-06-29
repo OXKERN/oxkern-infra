@@ -3,7 +3,19 @@
     "allow": [
       "PowerShell(netstat *)",
       "PowerShell(Get-Process *)",
-      "PowerShell($env:ASSET_REGISTRY_HTTP_ADDR = \":9090\"; .\\\\bin\\\\asset-registry.exe)"
+      "PowerShell($env:ASSET_REGISTRY_HTTP_ADDR = \":9090\"; .\\\\bin\\\\asset-registry.exe)",
+      "Bash(git *)",
+      "Bash(go get *)",
+      "Bash(go mod *)",
+      "Bash(go build *)",
+      "Bash(/home/ghost/.claude/plugins/cache/claude-plugins-official/superpowers/6.0.3/skills/subagent-driven-development/scripts/review-package 382467a72788165f00ef45b514d251e110eec19c *)",
+      "Bash(/home/ghost/.claude/plugins/cache/claude-plugins-official/superpowers/6.0.3/skills/subagent-driven-development/scripts/task-brief *)",
+      "Bash(/home/ghost/.claude/plugins/cache/claude-plugins-official/superpowers/6.0.3/skills/subagent-driven-development/scripts/review-package b87ef61ee5434c246368e1022d8156cda78dfd9c *)",
+      "Bash(go test *)",
+      "Bash(/home/ghost/.claude/plugins/cache/claude-plugins-official/superpowers/6.0.3/skills/subagent-driven-development/scripts/review-package 4755a068f1876ff46b9a717f1cdfb9133b70ef49 *)",
+      "Bash(/home/ghost/.claude/plugins/cache/claude-plugins-official/superpowers/6.0.3/skills/subagent-driven-development/scripts/review-package ca8ea42500161ebf09110a49638b14885077b642 *)",
+      "Bash(echo \"EXIT: $?\")",
+      "Bash(/home/ghost/.claude/plugins/cache/claude-plugins-official/superpowers/6.0.3/skills/subagent-driven-development/scripts/review-package f9eef1be03bdf793092407b7dba740fb8f07b73f *)"
     ]
   }
 }

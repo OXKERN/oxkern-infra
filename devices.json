@@ -1,0 +1,29 @@
+{
+  "devices": [
+    {
+      "id": "plasma-01",
+      "host": "192.168.1.10",
+      "port": 502,
+      "slave_id": 1,
+      "poll_interval": "1s",
+      "registers": [
+        { "address": 100, "type": "holding", "data_type": "float32", "name": "arc_voltage",    "unit": "V"   },
+        { "address": 102, "type": "holding", "data_type": "uint16",  "name": "plasma_current", "unit": "A",  "scale": 0.1 },
+        { "address": 200, "type": "input",   "data_type": "int16",   "name": "coolant_temp",   "unit": "°C", "scale": 0.1 }
+      ]
+    },
+    {
+      "id": "cnc-01",
+      "host": "192.168.1.20",
+      "port": 502,
+      "slave_id": 1,
+      "poll_interval": "500ms",
+      "registers": [
+        { "address": 0,  "type": "holding", "data_type": "uint32", "name": "spindle_speed", "unit": "rpm" },
+        { "address": 2,  "type": "holding", "data_type": "int32",  "name": "axis_x",        "unit": "mm", "scale": 0.001 },
+        { "address": 4,  "type": "holding", "data_type": "int32",  "name": "axis_y",        "unit": "mm", "scale": 0.001 },
+        { "address": 10, "type": "input",   "data_type": "uint16", "name": "feed_override",  "unit": "%"  }
+      ]
+    }
+  ]
+}

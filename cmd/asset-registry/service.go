@@ -11,8 +11,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/yourname/oxkern-infra/internal/bus"
-	"github.com/yourname/oxkern-infra/internal/health"
+	"github.com/OXKERN/oxkern-infra/internal/bus"
+	"github.com/OXKERN/oxkern-infra/internal/health"
 )
 
 // Service wires together the HTTP server, bus, and domain logic.

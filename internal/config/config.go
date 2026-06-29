@@ -19,7 +19,7 @@ func Load(prefix string) Base {
 	return Base{
 		HTTPAddr:        Env(prefix+"_HTTP_ADDR", ":9191"),
 		RedisAddr:       Env("REDIS_ADDR", "localhost:6379"),
-		DatabaseDSN:     Env(prefix+"_DATABASE_DSN", "postgres://oxkern:oxkern@localhost:5432/asset_registry?sslmode=disable"),
+		DatabaseDSN:     Env(prefix+"_DATABASE_DSN", "postgres://oxkern:oxkern@localhost:5433/asset_registry?sslmode=disable"),
 		ShutdownTimeout: 5 * time.Second,
 	}
 }

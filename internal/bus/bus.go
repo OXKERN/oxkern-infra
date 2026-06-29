@@ -11,7 +11,7 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/yourname/oxkern-infra/internal/event"
+	"github.com/OXKERN/oxkern-infra/internal/event"
 )
 
 // Handler is the function signature for event consumers.
