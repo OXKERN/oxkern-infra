@@ -26,6 +26,11 @@ tasks:
     cmds:
       - go test ./...
 
+  test:integration:
+    desc: Run all tests including integration tests (requires Docker)
+    cmds:
+      - go test -tags integration ./...
+
   tidy:
     desc: Tidy go.mod and go.sum
     cmds:

@@ -33,7 +33,13 @@ func main() {
 		os.Exit(1)
 	}
 
-	b := bus.NewStub(log)
+	var b bus.Bus
+	if rb, err := bus.NewRedis(cfg.RedisAddr, log); err != nil {
+		log.Warn("redis unavailable, falling back to stub bus", "addr", cfg.RedisAddr, "err", err)
+		b = bus.NewStub(log)
+	} else {
+		b = rb
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

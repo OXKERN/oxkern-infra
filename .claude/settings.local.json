@@ -15,7 +15,8 @@
       "Bash(/home/ghost/.claude/plugins/cache/claude-plugins-official/superpowers/6.0.3/skills/subagent-driven-development/scripts/review-package 4755a068f1876ff46b9a717f1cdfb9133b70ef49 *)",
       "Bash(/home/ghost/.claude/plugins/cache/claude-plugins-official/superpowers/6.0.3/skills/subagent-driven-development/scripts/review-package ca8ea42500161ebf09110a49638b14885077b642 *)",
       "Bash(echo \"EXIT: $?\")",
-      "Bash(/home/ghost/.claude/plugins/cache/claude-plugins-official/superpowers/6.0.3/skills/subagent-driven-development/scripts/review-package f9eef1be03bdf793092407b7dba740fb8f07b73f *)"
+      "Bash(/home/ghost/.claude/plugins/cache/claude-plugins-official/superpowers/6.0.3/skills/subagent-driven-development/scripts/review-package f9eef1be03bdf793092407b7dba740fb8f07b73f *)",
+      "Bash(task test *)"
     ]
   }
 }

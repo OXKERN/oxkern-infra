@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/OXKERN/oxkern-infra/internal/bus"
+	"github.com/OXKERN/oxkern-infra/internal/event"
 	"github.com/OXKERN/oxkern-infra/internal/health"
 )
 
@@ -135,6 +136,13 @@ func (s *Service) createAsset(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.log.Info("asset created", "id", a.ID, "name", a.Name, "type", a.Type)
+
+	if ev, err := event.New("asset-registry", "asset.created", a); err == nil {
+		if err := s.bus.Publish(r.Context(), "oxkern:audit", ev); err != nil {
+			s.log.Error("bus publish asset.created", "err", err)
+		}
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(a)
